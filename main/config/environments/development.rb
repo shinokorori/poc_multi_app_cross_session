@@ -1,4 +1,7 @@
 Rails.application.configure do
+  # Docker コンテナ内部からのサーバー間 API 呼び出しを許可
+  config.hosts << "main"
+  config.hosts << "localhost"
   config.cache_classes = false
   config.eager_load = false
   config.consider_all_requests_local = true

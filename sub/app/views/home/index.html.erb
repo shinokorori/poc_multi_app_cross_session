@@ -24,6 +24,13 @@
     </table>
   </div>
 
+  <div style="margin-top: 20px; padding: 15px; background: #fff3e0; border: 2px solid #ff9800; border-radius: 8px;">
+    <h3>🚀 Sub → Main API デモ</h3>
+    <p>サーバー間 API 呼び出しを試す：Sub アプリが HMAC トークンを生成し、Main の認証 API を叩きます。</p>
+    <%= link_to "Main API を叩く（GET /api/v1/profile）", api_demo_path,
+          style: "display: inline-block; background: #ff9800; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;" %>
+  </div>
+
   <div style="margin-top: 20px; padding: 15px; background: #e8f5e9; border: 1px solid #4caf50; border-radius: 8px;">
     <h3>🔑 セッション共通化の仕組み</h3>
     <ul>
