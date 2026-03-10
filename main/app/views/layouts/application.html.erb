@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Main App</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+      .navbar { background: #2c3e50; color: white; padding: 10px 20px; border-radius: 5px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+      .navbar a { color: white; text-decoration: none; margin-left: 10px; }
+      .flash { padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+      .flash.notice { background: #d4edda; color: #155724; }
+      .flash.alert { background: #f8d7da; color: #721c24; }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <strong>Main App (Rails 7)</strong>
+      <div>
+        <% if user_signed_in? %>
+          <%= current_user.email %> |
+          <%= link_to "ログアウト", destroy_user_session_path, data: { "turbo-method": :delete } %>
+        <% else %>
+          <%= link_to "ログイン", new_user_session_path %> |
+          <%= link_to "新規登録", new_user_registration_path %>
+        <% end %>
+      </div>
+    </div>
+    <% if notice %>
+      <div class="flash notice"><%= notice %></div>
+    <% end %>
+    <% if alert %>
+      <div class="flash alert"><%= alert %></div>
+    <% end %>
+    <%= yield %>
+  </body>
+</html>

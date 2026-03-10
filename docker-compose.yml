@@ -1,0 +1,93 @@
+services:
+  # Main App DB (MySQL 8.0)
+  main_db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: main_development
+    ports:
+      - "3306:3306"
+    volumes:
+      - main_db_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Sub App DB (MySQL 8.4)
+  sub_db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: sub_development
+    ports:
+      - "3307:3306"
+    volumes:
+      - sub_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Main Rails App (Rails 7 + Devise)
+  main:
+    build:
+      context: ./main
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./main:/app
+      - main_bundle:/usr/local/bundle
+    environment:
+      RAILS_ENV: development
+      DB_HOST: main_db
+      DB_USERNAME: root
+      DB_PASSWORD: password
+      # セッション共有のキー - sub と同じ値にする必須
+      SECRET_KEY_BASE: "shared_secret_key_base_for_session_sharing_experiment_must_be_same_in_both_apps_128chars_minimum_padding_here"
+      RAILS_MASTER_KEY: ""
+    depends_on:
+      main_db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  # Sub Rails App (Rails 8 + Secondary DB)
+  sub:
+    build:
+      context: ./sub
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./sub:/app
+      - sub_bundle:/usr/local/bundle
+    environment:
+      RAILS_ENV: development
+      # Sub アプリ自身の DB
+      DB_HOST: sub_db
+      DB_USERNAME: root
+      DB_PASSWORD: password
+      # Main アプリの DB（セカンダリDBとして参照）
+      MAIN_DB_HOST: main_db
+      MAIN_DB_USERNAME: root
+      MAIN_DB_PASSWORD: password
+      MAIN_DB_NAME: main_development
+      # セッション共有のキー - main と同じ値にする必須
+      SECRET_KEY_BASE: "shared_secret_key_base_for_session_sharing_experiment_must_be_same_in_both_apps_128chars_minimum_padding_here"
+      RAILS_MASTER_KEY: ""
+    depends_on:
+      sub_db:
+        condition: service_healthy
+      main_db:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+volumes:
+  main_db_data:
+  sub_db_data:
+  main_bundle:
+  sub_bundle:

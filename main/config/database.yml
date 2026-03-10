@@ -1,0 +1,19 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: <%= ENV.fetch("DB_USERNAME", "root") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "password") %>
+  host: <%= ENV.fetch("DB_HOST", "main_db") %>
+
+development:
+  <<: *default
+  database: main_development
+
+test:
+  <<: *default
+  database: main_test
+
+production:
+  <<: *default
+  database: main_production

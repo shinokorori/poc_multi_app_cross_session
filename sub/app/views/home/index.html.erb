@@ -1,0 +1,46 @@
+<h1>Sub App ダッシュボード</h1>
+
+<% if user_signed_in? %>
+  <div style="background: #e8eaf6; border: 1px solid #3f51b5; border-radius: 8px; padding: 20px; margin-top: 20px;">
+    <h2>✅ Main App のセッションを認識しました</h2>
+    <p>Sub App は Main App の Devise セッションを共有しています。</p>
+    <table style="border-collapse: collapse; width: 100%;">
+      <tr>
+        <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">項目</th>
+        <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">値</th>
+      </tr>
+      <tr>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;">ID（main users.id）</td>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.id %></td>
+      </tr>
+      <tr>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;">Email（main users.email）</td>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.email %></td>
+      </tr>
+      <tr>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;">作成日時</td>
+        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.created_at %></td>
+      </tr>
+    </table>
+  </div>
+
+  <div style="margin-top: 20px; padding: 15px; background: #e8f5e9; border: 1px solid #4caf50; border-radius: 8px;">
+    <h3>🔑 セッション共通化の仕組み</h3>
+    <ul>
+      <li>同一の <code>SECRET_KEY_BASE</code> により Cookie の署名が一致</li>
+      <li>Cookie 名: <code>_multi_rails_session</code>（両アプリ共通）</li>
+      <li>セッションの <code>warden.user.user.key</code> から user_id を取得</li>
+      <li>Secondary DB (<code>main_users_db</code>) の <code>users</code> テーブルを <code>MainUser</code> モデルで参照</li>
+    </ul>
+  </div>
+<% else %>
+  <div style="background: #fce4ec; border: 1px solid #e91e63; border-radius: 8px; padding: 20px; margin-top: 20px;">
+    <h2>❌ ログインセッションが見つかりません</h2>
+    <p>まず Main App (port 3000) でログインしてください。</p>
+    <p>➡ <a href="http://localhost:3000/users/sign_in" target="_blank">Main App ログインページを開く</a></p>
+    <hr>
+    <h3>デバッグ情報</h3>
+    <p><strong>Session Key:</strong> <code>_multi_rails_session</code></p>
+    <p><strong>Warden Key (raw):</strong> <code><%= session["warden.user.user.key"].inspect %></code></p>
+  </div>
+<% end %>

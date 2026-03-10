@@ -1,0 +1,29 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: <%= ENV.fetch("DB_USERNAME", "root") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "password") %>
+  host: <%= ENV.fetch("DB_HOST", "sub_db") %>
+
+development:
+  <<: *default
+  database: sub_development
+
+test:
+  <<: *default
+  database: sub_test
+
+production:
+  <<: *default
+  database: sub_production
+
+# Secondary DB: main app の users テーブルを参照する
+main_users_db:
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  username: <%= ENV.fetch("MAIN_DB_USERNAME", "root") %>
+  password: <%= ENV.fetch("MAIN_DB_PASSWORD", "password") %>
+  host: <%= ENV.fetch("MAIN_DB_HOST", "main_db") %>
+  database: <%= ENV.fetch("MAIN_DB_NAME", "main_development") %>

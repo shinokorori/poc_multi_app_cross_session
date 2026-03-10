@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Sub App</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+      .navbar { background: #1a237e; color: white; padding: 10px 20px; border-radius: 5px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+      .navbar a { color: white; text-decoration: none; margin-left: 10px; }
+      .flash { padding: 10px; border-radius: 4px; margin-bottom: 15px; }
+      .flash.notice { background: #d4edda; color: #155724; }
+      .flash.alert { background: #f8d7da; color: #721c24; }
+    </style>
+  </head>
+  <body>
+    <div class="navbar">
+      <strong>Sub App (Rails 8)</strong>
+      <div>
+        <% if user_signed_in? %>
+          <%= current_user.email %>（Main App のセッション）
+        <% else %>
+          <span>未ログイン（Main App でログインしてください）</span>
+        <% end %>
+      </div>
+    </div>
+    <% if notice %>
+      <div class="flash notice"><%= notice %></div>
+    <% end %>
+    <% if alert %>
+      <div class="flash alert"><%= alert %></div>
+    <% end %>
+    <%= yield %>
+  </body>
+</html>
