@@ -1,53 +1,78 @@
-<h1>Sub App ダッシュボード</h1>
+<h1>Sub App SPA ダッシュボード</h1>
 
-<% if user_signed_in? %>
-  <div style="background: #e8eaf6; border: 1px solid #3f51b5; border-radius: 8px; padding: 20px; margin-top: 20px;">
-    <h2>✅ Main App のセッションを認識しました</h2>
-    <p>Sub App は Main App の Devise セッションを共有しています。</p>
-    <table style="border-collapse: collapse; width: 100%;">
-      <tr>
-        <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">項目</th>
-        <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">値</th>
-      </tr>
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;">ID（main users.id）</td>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.id %></td>
-      </tr>
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;">Email（main users.email）</td>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.email %></td>
-      </tr>
-      <tr>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;">作成日時</td>
-        <td style="padding: 8px; border-bottom: 1px solid #ddd;"><%= current_user.created_at %></td>
-      </tr>
-    </table>
+<div id="spa-app">
+  <div id="loading-state" style="padding: 20px; text-align: center; color: #666;">
+    <p>API からユーザー情報を読み込み中...</p>
   </div>
 
-  <div style="margin-top: 20px; padding: 15px; background: #fff3e0; border: 2px solid #ff9800; border-radius: 8px;">
-    <h3>🚀 Sub → Main API デモ</h3>
-    <p>サーバー間 API 呼び出しを試す：Sub アプリが HMAC トークンを生成し、Main の認証 API を叩きます。</p>
-    <%= link_to "Main API を叩く（GET /api/v1/profile）", api_demo_path,
-          style: "display: inline-block; background: #ff9800; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;" %>
-  </div>
-
-  <div style="margin-top: 20px; padding: 15px; background: #e8f5e9; border: 1px solid #4caf50; border-radius: 8px;">
-    <h3>🔑 セッション共通化の仕組み</h3>
-    <ul>
-      <li>同一の <code>SECRET_KEY_BASE</code> により Cookie の署名が一致</li>
-      <li>Cookie 名: <code>_multi_rails_session</code>（両アプリ共通）</li>
-      <li>セッションの <code>warden.user.user.key</code> から user_id を取得</li>
-      <li>Secondary DB (<code>main_users_db</code>) の <code>users</code> テーブルを <code>MainUser</code> モデルで参照</li>
-    </ul>
-  </div>
-<% else %>
-  <div style="background: #fce4ec; border: 1px solid #e91e63; border-radius: 8px; padding: 20px; margin-top: 20px;">
+  <div id="auth-error-state" style="display: none; background: #fce4ec; border: 1px solid #e91e63; border-radius: 8px; padding: 20px; margin-top: 20px;">
     <h2>❌ ログインセッションが見つかりません</h2>
+    <p>Sub の API (GET /api/user/info) から 401 Unauthorized が返りました。</p>
     <p>まず Main App (port 3000) でログインしてください。</p>
     <p>➡ <a href="http://localhost:3000/users/sign_in" target="_blank">Main App ログインページを開く</a></p>
-    <hr>
-    <h3>デバッグ情報</h3>
-    <p><strong>Session Key:</strong> <code>_multi_rails_session</code></p>
-    <p><strong>Warden Key (raw):</strong> <code><%= session["warden.user.user.key"].inspect %></code></p>
   </div>
-<% end %>
+
+  <div id="authenticated-state" style="display: none;">
+    <div style="background: #e8eaf6; border: 1px solid #3f51b5; border-radius: 8px; padding: 20px; margin-top: 20px;">
+      <h2>✅ Main App のセッション情報 (via Sub API)</h2>
+      <p>この情報はフロントエンド(JS)が <code>fetch('/api/user/info')</code> で Sub のバックエンドから取得したものです。</p>
+      
+      <table style="border-collapse: collapse; width: 100%; margin-top: 15px;">
+        <tr>
+          <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd; width: 30%;">項目</th>
+          <th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">値</th>
+        </tr>
+        <tr>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;">ID (Users Table)</td>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;" id="user-id">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;">Email</td>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;" id="user-email">-</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;">データ取得元</td>
+          <td style="padding: 8px; border-bottom: 1px solid #ddd;">
+            <span style="background: #4caf50; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.9em;" id="data-source">-</span>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="margin-top: 20px; padding: 15px; background: #fff3e0; border: 2px solid #ff9800; border-radius: 8px;">
+      <h3>🚀 Server-to-Server 書き込み API デモ</h3>
+      <p>プロフィール更新やパスワード変更など、「書き込み(Write)操作」は Main アプリ側のコールバックを発火させるため、Subバックエンドから Main API へサーバー間通信(HMAC署名)で行います。</p>
+      <%= link_to "Main API テスト（GET /api_demo）", api_demo_path,
+            style: "display: inline-block; background: #ff9800; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;" %>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // SPA 初期マウント時に API を叩く
+    fetch('/api/user/info')
+      .then(response => {
+        if (!response.ok) {
+          if (response.status === 401) throw new Error('Unauthorized');
+          throw new Error('Network error');
+        }
+        return response.json();
+      })
+      .then(data => {
+        // UI 更新: 成功
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('authenticated-state').style.display = 'block';
+        
+        document.getElementById('user-id').textContent = data.user.id;
+        document.getElementById('user-email').textContent = data.user.email;
+        document.getElementById('data-source').textContent = data.user.source;
+      })
+      .catch(error => {
+        // UI 更新: 未認証 or エラー
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('auth-error-state').style.display = 'block';
+        console.error('API Fetch Error:', error);
+      });
+  });
+</script>

@@ -37,37 +37,21 @@ Rails.application.config.session_store :cookie_store,
   same_site: :lax
 ```
 
-### 3. sub アプリで main の DB をセカンダリ接続して `current_user` を取得
+### 3. sub アプリのハイブリッド・アーキテクチャ (SPA化)
 
-**sub/config/database.yml**（抜粋）
-```yaml
-main_users_db:
-  adapter: mysql2
-  host: main_db        # main の MySQL に接続
-  database: main_development
-```
+Sub アプリケーションは **SPA (Single Page Application)** として構築されており、データの参照（Read）と更新（Write）で異なる戦略をとります。
 
-**sub/app/models/main_user.rb**
-```ruby
-class MainUsersRecord < ActiveRecord::Base
-  self.abstract_class = true
-  connects_to database: { writing: :main_users_db, reading: :main_users_db }
-end
+#### Read 操作（高頻度で呼ばれるため Secondary DB 直参照）
+1. SPA (フロントエンド) が `fetch('/api/user/info')` で Sub の API を叩く
+2. Sub API はセッション（共有 Cookie）の `warden.user.user.key` から ID を取得
+3. **Secondary DB** 接続を使って `MainUser.find(id)` で Main の DB を直接読み取る（高速・低負荷）
 
-class MainUser < MainUsersRecord
-  self.table_name = "users"  # main の users テーブルを参照
-end
-```
+#### Write 操作（Main のコールバックを発火させるため API 経由）
+1. SPA が `POST /api/user/update` など Sub の API を叩く
+2. Sub API は共有 `SECRET_KEY_BASE` を用いて HMAC-SHA256 署名付きの HTTP リクエストを生成
+3. サーバー間通信で Main アプリの Web API (e.g. `POST main:3000/api/v1/profile`) をコール
 
-**sub/app/controllers/application_controller.rb**
-```ruby
-def current_user
-  # Devise が保存する warden.user.user.key からユーザーIDを取得
-  warden_key = session["warden.user.user.key"]
-  user_id = warden_key[0][0] if warden_key.present?
-  @current_user = MainUser.find_by(id: user_id)
-end
-```
+これにより、**「フロントからは Sub の API だけが見える」「Main サーバーに無駄な READ 負荷をかけない」「Write ロジックは一箇所にまとまる」**という理想的な構成を実現しています。
 
 ## 起動方法
 
@@ -89,7 +73,7 @@ docker compose logs -f sub
 
 1. http://localhost:3000/users/sign_up でユーザー登録・ログイン
 2. http://localhost:3001/ にアクセス
-3. sub アプリが main のセッションを認識し `current_user` の情報が表示されれば成功 ✅
+3. JS (Fetch) によって非同期に `current_user` の情報が表示されれば成功 ✅
 
 ## サブドメイン本番環境への適用
 
